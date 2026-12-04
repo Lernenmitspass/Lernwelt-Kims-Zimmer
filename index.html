@@ -386,15 +386,15 @@ table.cl td:first-child{font-weight:700}
     <h4>Fortschritt an deine Lehrkraft abgeben</h4>
     <label>Dein Name oder Spitzname <small>(frei wählbar – deine Lehrkraft muss ihn aber kennen)</small><input id="subname" type="text" maxlength="40" autocomplete="off" placeholder="z. B. Pinguin42"></label>
     <label>Klasse / Kurs <small>(freiwillig)</small><input id="subklasse" type="text" maxlength="20" autocomplete="off" placeholder="z. B. 9b"></label>
-    <label class="cb"><input id="subans" type="checkbox" checked> Meine Antworten mitschicken <small>(Antworten zu privaten Aufgaben werden nie mitgeschickt)</small></label>
+    <p class="subhelp" style="margin-top:0">🔒 Deine Antworten bleiben auf diesem Gerät. Abgegeben wird nur dein Fortschritt: welche Aufgaben erledigt sind und wie die Übungen gelaufen sind.</p>
     <div><button class="tbtn subbtn" id="subsave" type="button">Fortschrittsdatei speichern</button> <button class="tbtn" id="subcode" type="button" style="background:#fff">Stattdessen Code kopieren</button></div>
     <p class="submsg" id="submsg"></p>
     <textarea id="subtxt" readonly style="display:none"></textarea>
-    <p class="subhelp"><b>So gibst du ab:</b> Schick die Datei (oder den kopierten Code) an deine Lehrkraft – z.&nbsp;B. als Anhang einer IServ-E-Mail, in den abgesprochenen IServ-Ordner oder per AirDrop. Die Datei verrät nur deinen Fortschritt in dieser Lernwelt.</p>
+    <p class="subhelp"><b>So gibst du ab:</b> Schick die Datei (oder den kopierten Code) an deine Lehrkraft – z.&nbsp;B. als Anhang einer IServ-E-Mail, in den abgesprochenen IServ-Ordner oder per AirDrop. Die Datei enthält nur deinen Fortschritt – keine Antworten.</p>
    </div>
    <div class="subbox" id="loadbox">
     <h4>Fortschritt auf dieses Gerät laden</h4>
-    <p class="subhelp">Du arbeitest an einem anderen Gerät weiter? Lade deine zuletzt gespeicherte Fortschrittsdatei hier hoch oder füge den Code ein. Achtung: Der Fortschritt auf diesem Gerät wird dabei ersetzt.</p>
+    <p class="subhelp">Du arbeitest an einem anderen Gerät weiter? Lade deine zuletzt gespeicherte Fortschrittsdatei hier hoch oder füge den Code ein. Achtung: Der Fortschritt auf diesem Gerät wird dabei ersetzt. Deine geschriebenen Antworten werden nicht übertragen – nur, welche Aufgaben erledigt sind.</p>
     <input id="loadfile" type="file" accept=".txt,.json,text/plain,application/json">
     <textarea id="loadtxt" placeholder="… oder Code hier einfügen"></textarea>
     <div><button class="tbtn subbtn" id="loadgo" type="button">Fortschritt laden</button> <small id="loadmsg" style="color:var(--muted)"></small></div>
@@ -1039,12 +1039,11 @@ function buildReport(name,klasse,withAns){
    if(a.ex&&exBlocks(a).length){const r=exCheck(exBlocks(a),state[k+'#x']||{});o.ex=r.ok+'/'+r.n;o.tries=state[k+'#n']||0;}
    if(state[k+'#l'])o.loes=true;
    if(isP){o.privat=true;o.beantwortet=!!(state[k+'#a']&&String(state[k+'#a']).trim());}
-   else if(withAns&&state[k+'#a']&&String(state[k+'#a']).trim())o.ans=String(state[k+'#a']).trim().slice(0,3000);
    o.t=(a.t||'').slice(0,140);
    return o;})}));
  const done=st.reduce((a,s)=>a+s.tasks.filter(t=>t.done).length,0), total=st.reduce((a,s)=>a+s.tasks.length,0);
  const ww=(window.WW||[]).filter(w=>state['ww:'+w.id]).map(w=>w.titel);
- const save={};Object.keys(state).forEach(k=>{if(k.charAt(0)==='#')return;const base=k.split('#')[0];if(priv.indexOf(base)>=0&&/#a$/.test(k))return;save[k]=state[k];});
+ const save={};Object.keys(state).forEach(k=>{if(k.charAt(0)==='#')return;const base=k.split('#')[0];if(/#a$/.test(k))return;save[k]=state[k];});
  const rep={app:'lernwelt-kims-zimmer',v:1,name:name,klasse:klasse,datum:new Date().toISOString(),version:window.PUBLIC?'oeffentlich':'klasse',done:done,total:total,stationen:st,werwolf:ww,state:save};
  rep.check=hstr(LWSALT+JSON.stringify([rep.name,rep.datum,rep.done,rep.total,rep.stationen,rep.werwolf]));
  return rep;
@@ -1053,7 +1052,7 @@ function fileSafe(t){return (t||'ohne-Name').replace(/[^A-Za-z0-9ÄÖÜäöüß_
 function subPrep(){const n=document.getElementById('subname').value.trim(), m=document.getElementById('submsg');
  if(!n){m.textContent='Bitte gib zuerst einen Namen oder Spitznamen ein.';m.className='submsg warn';return null;}
  state['#me']=n;state['#kl']=document.getElementById('subklasse').value.trim();save();
- return buildReport(n,state['#kl'],document.getElementById('subans').checked);}
+ return buildReport(n,state['#kl'],false);}
 document.getElementById('subbtn').addEventListener('click',()=>{document.getElementById('loadbox').classList.remove('on');const b=document.getElementById('subbox');b.classList.toggle('on');
  document.getElementById('subname').value=state['#me']||'';document.getElementById('subklasse').value=state['#kl']||'';});
 document.getElementById('loadbtn').addEventListener('click',()=>{document.getElementById('subbox').classList.remove('on');document.getElementById('loadbox').classList.toggle('on');});
@@ -1070,7 +1069,7 @@ function applyLoad(txt){const m=document.getElementById('loadmsg');let r;
  try{r=JSON.parse(txt.trim());}catch(e){m.textContent='Das ist keine gültige Fortschrittsdatei.';return;}
  if(!r||r.app!=='lernwelt-kims-zimmer'||!r.state){m.textContent='Das ist keine Fortschrittsdatei dieser Lernwelt.';return;}
  if(!confirmLoad(r))return;
- const me=state['#me'],kl=state['#kl'];state=r.state;state['#me']=r.name||me;state['#kl']=r.klasse||kl;save();updateProgress();
+ const me=state['#me'],kl=state['#kl'],old=state;state=r.state;Object.keys(old).forEach(k=>{if(/#a$/.test(k)&&!(k in state))state[k]=old[k];});state['#me']=r.name||me;state['#kl']=r.klasse||kl;save();updateProgress();
  m.textContent='✓ Fortschritt von „'+(r.name||'?')+'“ geladen ('+r.done+' von '+r.total+' Aufgaben).';}
 function confirmLoad(r){const b=document.getElementById('loadgo');if(b.dataset.sure==='1'){b.dataset.sure='';b.textContent='Fortschritt laden';return true;}
  b.dataset.sure='1';b.textContent='Ja, ersetzen ('+(r.name||'?')+', '+r.done+' Aufgaben)';document.getElementById('loadmsg').textContent='Zum Bestätigen nochmal tippen.';window._lwPending=r;return false;}
