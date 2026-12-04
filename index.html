@@ -348,6 +348,20 @@ table.cl td:first-child{font-weight:700}
 .nogap .vidalt>*{margin:4px 8px 4px 0}
 .lahint{font-size:13px;color:var(--muted);margin:8px 0 0}
 .tbtn[data-la].on{background:#3F4A6B;color:#fff;border-color:#3F4A6B}
+
+.subbtns{margin-top:10px}
+.subbtn{background:#5B4BB7!important;color:#fff!important;border-color:#5B4BB7!important}
+.subbox{display:none;background:#fff;border-radius:18px;padding:14px 16px;margin-top:10px;box-shadow:0 3px 0 rgba(0,0,0,.05)}
+.subbox.on{display:block}
+.subbox h4{margin:0 0 10px;font-size:17px}
+.subbox label{display:block;font-weight:700;font-size:14px;margin-bottom:10px}
+.subbox label small{font-weight:400;color:var(--muted)}
+.subbox input[type=text]{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:10px}
+.subbox label.cb{font-weight:400}
+.subbox textarea{width:100%;box-sizing:border-box;height:90px;margin-top:8px;font-size:12px;border:2px solid var(--line);border-radius:10px}
+.submsg{font-size:14px;margin:8px 0 0}
+.submsg.ok{color:#2E7D4F}.submsg.warn{color:#C0432B}
+.subhelp{font-size:13px;color:var(--muted);margin:8px 0}
 </style>
 <script>(function(){try{var d=document.createElement('div');d.style.display='flex';d.style.flexDirection='column';d.style.rowGap='1px';d.appendChild(document.createElement('div'));d.appendChild(document.createElement('div'));document.documentElement.appendChild(d);var ok=d.scrollHeight===1;d.parentNode.removeChild(d);if(!ok)document.documentElement.className+=' nogap';}catch(e){}})();</script></head>
 <body>
@@ -366,7 +380,26 @@ table.cl td:first-child{font-weight:700}
     <button class="reset" id="resetbtn" type="button">zurücksetzen</button>
    </div>
    <div style="margin-top:12px;max-width:520px"><button class="tbtn" id="expbtn" type="button" style="background:#fff">Meine Antworten anzeigen und kopieren</button>
-   <div class="exportbox" id="expbox"><textarea id="exptxt" readonly></textarea><button class="tbtn" id="copybtn" type="button" style="margin-top:8px;background:#fff">In die Zwischenablage kopieren</button> <small id="copymsg" style="color:var(--muted)"></small></div></div>
+   <div class="exportbox" id="expbox"><textarea id="exptxt" readonly></textarea><button class="tbtn" id="copybtn" type="button" style="margin-top:8px;background:#fff">In die Zwischenablage kopieren</button> <small id="copymsg" style="color:var(--muted)"></small></div>
+   <div class="subbtns"><button class="tbtn subbtn" id="subbtn" type="button">📤 Fortschritt abgeben</button> <button class="tbtn" id="loadbtn" type="button" style="background:#fff">📥 Fortschritt laden</button></div>
+   <div class="subbox" id="subbox">
+    <h4>Fortschritt an deine Lehrkraft abgeben</h4>
+    <label>Dein Name oder Spitzname <small>(frei wählbar – deine Lehrkraft muss ihn aber kennen)</small><input id="subname" type="text" maxlength="40" autocomplete="off" placeholder="z. B. Pinguin42"></label>
+    <label>Klasse / Kurs <small>(freiwillig)</small><input id="subklasse" type="text" maxlength="20" autocomplete="off" placeholder="z. B. 9b"></label>
+    <label class="cb"><input id="subans" type="checkbox" checked> Meine Antworten mitschicken <small>(Antworten zu privaten Aufgaben werden nie mitgeschickt)</small></label>
+    <div><button class="tbtn subbtn" id="subsave" type="button">Fortschrittsdatei speichern</button> <button class="tbtn" id="subcode" type="button" style="background:#fff">Stattdessen Code kopieren</button></div>
+    <p class="submsg" id="submsg"></p>
+    <textarea id="subtxt" readonly style="display:none"></textarea>
+    <p class="subhelp"><b>So gibst du ab:</b> Schick die Datei (oder den kopierten Code) an deine Lehrkraft – z.&nbsp;B. als Anhang einer IServ-E-Mail, in den abgesprochenen IServ-Ordner oder per AirDrop. Die Datei verrät nur deinen Fortschritt in dieser Lernwelt.</p>
+   </div>
+   <div class="subbox" id="loadbox">
+    <h4>Fortschritt auf dieses Gerät laden</h4>
+    <p class="subhelp">Du arbeitest an einem anderen Gerät weiter? Lade deine zuletzt gespeicherte Fortschrittsdatei hier hoch oder füge den Code ein. Achtung: Der Fortschritt auf diesem Gerät wird dabei ersetzt.</p>
+    <input id="loadfile" type="file" accept=".txt,.json,text/plain,application/json">
+    <textarea id="loadtxt" placeholder="… oder Code hier einfügen"></textarea>
+    <div><button class="tbtn subbtn" id="loadgo" type="button">Fortschritt laden</button> <small id="loadmsg" style="color:var(--muted)"></small></div>
+   </div>
+   </div>
   </div>
   <img class="art" id="heroimg" alt="Illustration: vier fröhliche Jugendliche mit Herzen und Sprechblasen">
  </div>
@@ -508,7 +541,7 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 // ---------- Fortschritt ----------
 const key=(sid,i)=>sid+':'+i;
 const total=()=>S.reduce((a,s)=>a+s.aufgaben.length,0)+T.aufgaben.length;
-const doneCount=()=>Object.keys(state).filter(k=>k.indexOf(':')>0&&k.indexOf('#')<0&&state[k]===true).length;
+const doneCount=()=>Object.keys(state).filter(k=>k.indexOf(':')>0&&k.indexOf('#')<0&&k.indexOf('ww:')!==0&&state[k]===true).length;
 const stDone=s=>s.aufgaben.filter((_,i)=>state[key(s.id,i)]===true).length;
 function updateProgress(){
  const t=total(), d=doneCount(), p=t?Math.round(d/t*100):0;
@@ -994,6 +1027,56 @@ document.getElementById('resetbtn').addEventListener('click',e=>{
  if(b.dataset.arm){state={};save();renderStart();b.textContent='zurücksetzen';delete b.dataset.arm;}
  else{b.dataset.arm='1';b.textContent='wirklich alles löschen?';setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent='zurücksetzen';}},4000);}
 });
+
+// ---------- Fortschritt abgeben / laden ----------
+const LWSALT='kims-zimmer-2026';
+function hstr(t){let h1=0x811c9dc5;for(let i=0;i<t.length;i++){h1^=t.charCodeAt(i);h1=Math.imul(h1,16777619)>>>0;}return h1.toString(36);}
+function privKeys(){const out=[];S.forEach(s=>s.aufgaben.forEach((a,i)=>{if(a.mode==='privat')out.push(s.id+':'+i);}));return out;}
+function buildReport(name,klasse,withAns){
+ const priv=privKeys();
+ const st=S.concat([{id:'teste',titel:'Teste dich selbst',aufgaben:T.aufgaben}]).map(s=>({id:s.id,titel:s.titel,bereich:s.bereich?byB(s.bereich).name:'Test',
+  tasks:s.aufgaben.map((a,i)=>{const k=s.id+':'+i, isP=a.mode==='privat', o={done:state[k]===true};
+   if(a.ex&&exBlocks(a).length){const r=exCheck(exBlocks(a),state[k+'#x']||{});o.ex=r.ok+'/'+r.n;o.tries=state[k+'#n']||0;}
+   if(state[k+'#l'])o.loes=true;
+   if(isP){o.privat=true;o.beantwortet=!!(state[k+'#a']&&String(state[k+'#a']).trim());}
+   else if(withAns&&state[k+'#a']&&String(state[k+'#a']).trim())o.ans=String(state[k+'#a']).trim().slice(0,3000);
+   o.t=(a.t||'').slice(0,140);
+   return o;})}));
+ const done=st.reduce((a,s)=>a+s.tasks.filter(t=>t.done).length,0), total=st.reduce((a,s)=>a+s.tasks.length,0);
+ const ww=(window.WW||[]).filter(w=>state['ww:'+w.id]).map(w=>w.titel);
+ const save={};Object.keys(state).forEach(k=>{if(k.charAt(0)==='#')return;const base=k.split('#')[0];if(priv.indexOf(base)>=0&&/#a$/.test(k))return;save[k]=state[k];});
+ const rep={app:'lernwelt-kims-zimmer',v:1,name:name,klasse:klasse,datum:new Date().toISOString(),version:window.PUBLIC?'oeffentlich':'klasse',done:done,total:total,stationen:st,werwolf:ww,state:save};
+ rep.check=hstr(LWSALT+JSON.stringify([rep.name,rep.datum,rep.done,rep.total,rep.stationen,rep.werwolf]));
+ return rep;
+}
+function fileSafe(t){return (t||'ohne-Name').replace(/[^A-Za-z0-9ÄÖÜäöüß_-]+/g,'-').slice(0,30);}
+function subPrep(){const n=document.getElementById('subname').value.trim(), m=document.getElementById('submsg');
+ if(!n){m.textContent='Bitte gib zuerst einen Namen oder Spitznamen ein.';m.className='submsg warn';return null;}
+ state['#me']=n;state['#kl']=document.getElementById('subklasse').value.trim();save();
+ return buildReport(n,state['#kl'],document.getElementById('subans').checked);}
+document.getElementById('subbtn').addEventListener('click',()=>{document.getElementById('loadbox').classList.remove('on');const b=document.getElementById('subbox');b.classList.toggle('on');
+ document.getElementById('subname').value=state['#me']||'';document.getElementById('subklasse').value=state['#kl']||'';});
+document.getElementById('loadbtn').addEventListener('click',()=>{document.getElementById('subbox').classList.remove('on');document.getElementById('loadbox').classList.toggle('on');});
+document.getElementById('subsave').addEventListener('click',()=>{const r=subPrep();if(!r)return;const m=document.getElementById('submsg');
+ const txt=JSON.stringify(r), fn='Lernwelt-Fortschritt_'+fileSafe(r.name)+'_'+r.datum.slice(0,10)+'.txt';
+ try{const blob=new Blob([txt],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();},500);
+  m.innerHTML='✓ Datei <b>'+esc(fn)+'</b> wurde gespeichert (meist im Ordner „Downloads“). '+r.done+' von '+r.total+' Aufgaben erledigt. Hat das nicht geklappt? Dann nimm „Stattdessen Code kopieren“.';m.className='submsg ok';}
+ catch(e){m.textContent='Speichern geht auf diesem Gerät nicht – nimm bitte „Stattdessen Code kopieren“.';m.className='submsg warn';}});
+document.getElementById('subcode').addEventListener('click',()=>{const r=subPrep();if(!r)return;const ta=document.getElementById('subtxt'),m=document.getElementById('submsg');
+ ta.style.display='block';ta.value=JSON.stringify(r);ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ta.value).then(()=>{},()=>{});ok=true;}
+ m.innerHTML=(ok?'✓ Code kopiert. ':'Markiere den Code unten und kopiere ihn. ')+'Füge ihn z.&nbsp;B. in eine IServ-E-Mail an deine Lehrkraft ein.';m.className='submsg ok';});
+function applyLoad(txt){const m=document.getElementById('loadmsg');let r;
+ try{r=JSON.parse(txt.trim());}catch(e){m.textContent='Das ist keine gültige Fortschrittsdatei.';return;}
+ if(!r||r.app!=='lernwelt-kims-zimmer'||!r.state){m.textContent='Das ist keine Fortschrittsdatei dieser Lernwelt.';return;}
+ if(!confirmLoad(r))return;
+ const me=state['#me'],kl=state['#kl'];state=r.state;state['#me']=r.name||me;state['#kl']=r.klasse||kl;save();updateProgress();
+ m.textContent='✓ Fortschritt von „'+(r.name||'?')+'“ geladen ('+r.done+' von '+r.total+' Aufgaben).';}
+function confirmLoad(r){const b=document.getElementById('loadgo');if(b.dataset.sure==='1'){b.dataset.sure='';b.textContent='Fortschritt laden';return true;}
+ b.dataset.sure='1';b.textContent='Ja, ersetzen ('+(r.name||'?')+', '+r.done+' Aufgaben)';document.getElementById('loadmsg').textContent='Zum Bestätigen nochmal tippen.';window._lwPending=r;return false;}
+document.getElementById('loadfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{document.getElementById('loadtxt').value=rd.result;};rd.readAsText(f);});
+document.getElementById('loadgo').addEventListener('click',()=>{const t=document.getElementById('loadtxt').value;if(!t.trim()){document.getElementById('loadmsg').textContent='Wähle zuerst eine Datei oder füge einen Code ein.';return;}applyLoad(t);});
+
 document.getElementById('expbtn').addEventListener('click',()=>{const b=document.getElementById('expbox');b.classList.toggle('on');document.getElementById('exptxt').value=exportAnswers();});
 document.getElementById('copybtn').addEventListener('click',async()=>{const t=document.getElementById('exptxt');const m=document.getElementById('copymsg');try{await navigator.clipboard.writeText(t.value);m.textContent='Kopiert! Du kannst den Text jetzt z. B. in ein Dokument einfügen.';}catch(e){t.select();m.textContent='Markiere den Text und kopiere ihn mit Strg+C bzw. Cmd+C.';}});
 show(location.hash);
